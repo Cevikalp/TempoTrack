@@ -57,13 +57,17 @@ data/
 
 ## Models
 
-| File (in `models/`) | Description |
-|---|---|
-| `tempotrack_dino3L_got.pth/.json` | TempoTrack-L (DINOv3), GOT-10k training split only |
-| `tempotrack_dino3L_all.pth/.json` | TempoTrack-L (DINOv3), GOT-10k + LaSOT + TrackingNet + COCO |
-| `redetector_d.pth` | global re-detector (DINOv2 ViT-B/14 + LoRA) |
+Download the `.pth` files into `models/`. The matching `.json` settings files are already in the repository.
 
-Download links will be added here.
+| File | Model | Training data | Size | Link |
+|---|---|---|---|---|
+| `tempotrack_dino3L_got.pth` | TempoTrack-L (DINOv3), for GOT-10k / TrackingNet | GOT-10k train | 1.35 GB | [Google Drive](TBA) |
+| `tempotrack_dino3L_all.pth` | TempoTrack-L (DINOv3), for LaSOT / NfS / UAV123 / TNL2K | GOT-10k, LaSOT, TrackingNet, COCO | 1.35 GB | [Google Drive](TBA) |
+| `redetector_d.pth` | global re-detector (DINOv2 ViT-B/14 + LoRA) | GOT-10k, LaSOT, TrackingNet | 0.40 GB | [Google Drive](TBA) |
+| `tempotrack_dino2L_got.pth` | TempoTrack-L (DINOv2), GOT-10k AO 80.6 | GOT-10k train | 1.36 GB | [Google Drive](TBA) |
+| `tempotrack_dino2L_all.pth` | TempoTrack-L (DINOv2), LaSOT AUC 75.3 | GOT-10k, LaSOT, TrackingNet, COCO | 1.36 GB | [Google Drive](TBA) |
+
+Check the downloads with `cd models && sha256sum -c SHA256SUMS`.
 
 ## Testing
 

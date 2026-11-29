@@ -1,0 +1,7 @@
+timm==1.0.27
+numpy>=1.24
+pillow>=10.0
+opencv-python
+einops
+huggingface_hub
+safetensors

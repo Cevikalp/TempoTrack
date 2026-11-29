@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+data/
+models/
+results*/
+eval_weights/
+*.pth
+*.pkl
+*.zip
+*.log

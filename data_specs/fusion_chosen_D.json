@@ -1,0 +1,1 @@
+{"mode": "oracle", "use_oracle": true, "score_low": 0.0, "fuse_alpha": 0.15, "local_weight": 1.0, "local_factor": 5.0, "global_margin": 0.1, "vote": true, "cand_topk": 5, "cand_sigma": 1.0, "cand_floor": 0.1, "cand_score": 0.5, "patience_conf": 1, "main_trust": 0.7, "tmpl_update": true, "tmpl_interval": 25, "tmpl_score": 0.7}

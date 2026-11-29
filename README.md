@@ -1,0 +1,131 @@
+# TempoTrack: Temporal One-Stream Tracking with Global Re-detection
+
+TempoTrack extends the one-stream Transformer tracker OSTrack with two parts:
+
+- **Temporal input.** One Vision Transformer jointly encodes the first-frame template, a recent template,
+  and the previous and current frames. Both frames are cut with the same search window. A learnable target
+  embedding marks the previous box. *Drift-robust training* shows the network wrong, shifted and missing
+  marks, so it re-finds the target from the templates instead of following its own mark.
+- **Global re-detection.** A DINOv2 ViT-B/14 re-detector, adapted with LoRA, has a presence token and a
+  784×588 whole-frame canvas. It checks the tracker, restarts it when the target is lost, and reports
+  when the target is absent.
+
+The large models use a frozen **DINOv3 ViT-L/16** (or DINOv2 ViT-L/14) encoder adapted with LoRA
+(rank 64). After training, the LoRA weights are merged in, so the tracker runs as a plain ViT-L.
+
+> Paper under review. Code and models are released for research use.
+
+## Results
+
+TempoTrack-L (DINOv3). All numbers in %.
+
+| Benchmark | Model / setting | AUC / AO | P<sub>norm</sub> / SR<sub>0.5</sub> | P / SR<sub>0.75</sub> |
+|---|---|---|---|---|
+| GOT-10k (one-shot) | GOT-10k model, tracker alone | **81.7** | **90.9** | **81.9** |
+| TrackingNet | GOT-10k model, tracker alone | 86.2 | 90.6 | 86.4 |
+| LaSOT | full model + re-detector, template update | 75.3 | 84.6 | 82.3 |
+| NfS (30 fps) | full model + re-detector, template update | 69.3 | – | – |
+| UAV123 | full model + re-detector, template update | 71.6 | – | – |
+| TNL2K | full model + re-detector, template update | TBA | – | – |
+
+GOT-10k and TrackingNet are scored by the official servers. LaSOT, NfS and UAV123 are scored with the
+OSTrack / pytracking protocol in `test_lasot.py` and `test_extra.py`.
+
+## Installation
+
+```bash
+conda create -n tempotrack python=3.10 -y && conda activate tempotrack
+pip install torch==2.4.1 torchvision --index-url https://download.pytorch.org/whl/cu121
+pip install -r requirements.txt
+```
+
+The pre-trained encoders (`vit_large_patch16_dinov3.lvd1689m`, `vit_large_patch14_dinov2.lvd142m`,
+`vit_base_patch14_dinov2.lvd142m`) are downloaded by timm from the Hugging Face Hub on first use.
+
+## Data
+
+Run all scripts from the repository root. Put (or symlink) the datasets under `data/`:
+
+```
+data/
+  got10k/train/  got10k/val/  got10k/test/
+  LaSOT/<class>/<class>-<n>/...
+  TrackingNet/TRAIN_0 ... TRAIN_11, TEST
+  coco/train2014, coco/annotations/instances_train2014.json
+  NfS/  UAV123/  DTB70/  TNL2K/        (evaluation only)
+```
+
+## Models
+
+| File (in `models/`) | Description |
+|---|---|
+| `tempotrack_dino3L_got.pth/.json` | TempoTrack-L (DINOv3), GOT-10k training split only |
+| `tempotrack_dino3L_all.pth/.json` | TempoTrack-L (DINOv3), GOT-10k + LaSOT + TrackingNet + COCO |
+| `redetector_d.pth` | global re-detector (DINOv2 ViT-B/14 + LoRA) |
+
+Download links will be added here.
+
+## Testing
+
+```bash
+# GOT-10k test (4 GPUs), then zip for the server
+for i in 0 1 2 3; do V6_WEIGHTS=models/tempotrack_dino3L_got python test_got10k.py --gpu $i --shard $i/4 --name TempoTrack_got & done; wait
+python test_got10k.py --zip --name TempoTrack_got
+
+# TrackingNet test, tracker alone
+for i in 0 1 2 3; do V6_WEIGHTS=models/tempotrack_dino3L_got python test_trackingnet.py --gpu $i --name TempoTrack_tn & done; wait
+python test_trackingnet.py --zip --name TempoTrack_tn
+
+# LaSOT test with the global re-detector and template update
+export V6_WEIGHTS=models/tempotrack_dino3L_all REDET_WEIGHTS=models/redetector_d.pth
+CFG=$(cat data_specs/fusion_chosen_D.json)
+for i in 0 1 2 3; do python test_lasot.py --name TempoTrack_lasot --gpu $i --oracle --cfg "$CFG" & done; wait
+python test_lasot.py --name TempoTrack_lasot --report
+
+# NfS / UAV123 / TNL2K (same setting as LaSOT)
+for i in 0 1 2 3; do python test_extra.py --dataset uav123 --name TempoTrack --gpu $i --oracle --cfg "$CFG" & done; wait
+python test_extra.py --dataset uav123 --name TempoTrack --report
+```
+
+Several processes can work on one test set at once. They share the sequences through lock files, and a
+stopped run resumes where it stopped.
+
+## Training
+
+Four V100 16 GB GPUs, fp16.
+
+```bash
+# TempoTrack-L (DINOv3), GOT-10k only (80 epochs)
+python main_train_temp_track_got10k_dinov3.py
+
+# TempoTrack-L (DINOv3), all datasets (initialised from the GOT-10k model, 80 epochs)
+TT_INIT_FROM=models/model_epoch_got_dino3L_ep49.pth TT_INIT_EPOCHS=80 python main_train_temp_track_all_datasets_dinov3.py
+
+# global re-detector
+REDET_GPUS=0,1,2,3 REDET_BS=9 python main_train_redetector_d.py
+```
+
+The DINOv2 variants use `main_train_temp_track_*_dinov2.py`. All hyper-parameters are at the top of each
+script.
+
+## Citation
+
+```bibtex
+@article{tempotrack,
+  title  = {TempoTrack: Temporal One-Stream Tracking with Global Re-detection},
+  author = {TBA},
+  year   = {2026}
+}
+```
+
+## Acknowledgements
+
+The code builds on ideas and conventions from [OSTrack](https://github.com/botaoye/OSTrack),
+[LoRAT](https://github.com/LitingLin/LoRAT), [pytracking](https://github.com/visionml/pytracking) and the
+[GOT-10k toolkit](https://github.com/got-10k/toolkit) (`data_specs_extra/uav123.json`). The encoders come
+from [DINOv2](https://github.com/facebookresearch/dinov2), [DINOv3](https://github.com/facebookresearch/dinov3)
+and [VideoMAE V2](https://github.com/OpenGVLab/VideoMAEv2) through [timm](https://github.com/huggingface/pytorch-image-models).
+
+## License
+
+MIT, see [LICENSE](LICENSE). The pre-trained encoders keep their own licenses.

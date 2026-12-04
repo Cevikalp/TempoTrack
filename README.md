@@ -17,28 +17,26 @@ The large models use a frozen **DINOv3 ViT-L/16** (or DINOv2 ViT-L/14) encoder a
 
 ## Results
 
-Best results of the two released large models. All numbers in %; the better value of each measure is in bold.
+Results of the four released models. All numbers in %; the best value of each measure is in bold.
 
-| Benchmark | Measures | TempoTrack-L (DINOv3) | TempoTrack-L (DINOv2) |
-|---|---|---|---|
-| GOT-10k (one-shot) | AO / SR<sub>0.5</sub> / SR<sub>0.75</sub> | **81.7** / **90.9** / **81.9** | 80.6 / 89.3 / 81.5 |
-| TrackingNet | AUC / P<sub>norm</sub> / P | **86.2** / **90.6** / **86.4** | 86.1 / 90.5 / 86.3 |
-| LaSOT | AUC / P<sub>norm</sub> / P | **75.3** / **84.6** / **82.3** | **75.3** / 84.3 / 82.1 |
-| NfS (30 fps) | AUC / P<sub>norm</sub> / P | 69.3 / **87.1** / 85.5 | **69.6** / **87.1** / **85.9** |
-| UAV123 | AUC / P<sub>norm</sub> / P | **71.6** / **85.0** / **89.6** | 71.5 / 84.8 / 89.5 |
-| TNL2K | AUC / P<sub>norm</sub> / P | 61.0 / 70.0 / 65.2 | **61.3** / **70.4** / **66.2** |
+| Benchmark | Measures | DINOv3, GOT-10k only<br>`tempotrack_dino3L_got` | DINOv3, all datasets<br>`tempotrack_dino3L_all` | DINOv2, GOT-10k only<br>`tempotrack_dino2L_got` | DINOv2, all datasets<br>`tempotrack_dino2L_all` |
+|---|---|---|---|---|---|
+| GOT-10k (one-shot) | AO / SR<sub>0.5</sub> / SR<sub>0.75</sub> | **81.7** / **90.9** / **81.9** | – | 80.6 / 89.3 / 81.5 | – |
+| TrackingNet | AUC / P<sub>norm</sub> / P | **86.2** / **90.6** / **86.4** | – | 86.1 / 90.5 / 86.3 | – |
+| LaSOT | AUC / P<sub>norm</sub> / P | – | **75.3** / **84.6** / **82.3** | – | **75.3** / 84.3 / 82.1 |
+| NfS (30 fps) | AUC / P<sub>norm</sub> / P | – | 69.3 / **87.1** / 85.5 | 68.3 / 86.0 / 84.1 <sup>*</sup> | **69.6** / **87.1** / **85.9** |
+| UAV123 | AUC / P<sub>norm</sub> / P | – | 71.6 / 85.0 / 89.6 | **72.5** / **86.2** / **91.2** <sup>*</sup> | 71.5 / 84.8 / 89.5 |
+| TNL2K | AUC / P<sub>norm</sub> / P | – | 61.0 / 70.0 / 65.2 | **62.1** / **71.6** / **67.4** <sup>*</sup> | 61.3 / 70.4 / 66.2 |
 
-Models and settings:
+Settings:
 
-- **GOT-10k and TrackingNet:** the models trained on GOT-10k only (`tempotrack_dino3L_got`,
-  `tempotrack_dino2L_got`), tracker alone. The DINOv2 model uses the template update on TrackingNet
+- **GOT-10k and TrackingNet:** tracker alone. The DINOv2 model uses the template update on TrackingNet
   (85.6 without it).
-- **LaSOT, NfS, UAV123 and TNL2K:** the models trained on all datasets (`tempotrack_dino3L_all`,
-  `tempotrack_dino2L_all`) with the global re-detector (`redetector_d`) and the template update
+- **LaSOT, NfS, UAV123 and TNL2K:** with the global re-detector (`redetector_d`) and the template update
   (`data_specs/fusion_chosen_D.json`).
-- With the DINOv2 GOT-10k model, the re-detector and the template update, we also obtained 72.5 AUC on UAV123
-  and 62.1 on TNL2K (68.3 on NfS). This setting was identified from the test results, so it is listed
-  separately in the paper.
+- <sup>*</sup> The DINOv2 model trained on GOT-10k only, with the same re-detector and template update, gives our
+  best results on UAV123 and TNL2K. As this setting was identified from the test results, the paper lists it
+  separately; its main results on these benchmarks are those of the models trained on all datasets.
 
 GOT-10k and TrackingNet are scored by the official servers. LaSOT, NfS, UAV123 and TNL2K are scored with the
 OSTrack / pytracking protocol in `test_lasot.py` and `test_extra.py`.

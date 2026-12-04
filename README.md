@@ -26,9 +26,9 @@ TempoTrack-L (DINOv3). All numbers in %.
 | LaSOT | full model + re-detector, template update | 75.3 | 84.6 | 82.3 |
 | NfS (30 fps) | full model + re-detector, template update | 69.3 | – | – |
 | UAV123 | full model + re-detector, template update | 71.6 | – | – |
-| TNL2K | full model + re-detector, template update | TBA | – | – |
+| TNL2K | full model + re-detector, template update | 61.0 | 70.0 | 65.2 |
 
-GOT-10k and TrackingNet are scored by the official servers. LaSOT, NfS and UAV123 are scored with the
+GOT-10k and TrackingNet are scored by the official servers. LaSOT, NfS, UAV123 and TNL2K are scored with the
 OSTrack / pytracking protocol in `test_lasot.py` and `test_extra.py`.
 
 ## Installation
@@ -68,6 +68,35 @@ Download the `.pth` files into `models/`. The matching `.json` settings files ar
 | `tempotrack_dino2L_all.pth` | TempoTrack-L (DINOv2), LaSOT AUC 75.3 | GOT-10k, LaSOT, TrackingNet, COCO | 1.36 GB | [Google Drive](TBA) |
 
 Check the downloads with `cd models && sha256sum -c SHA256SUMS`.
+
+## Track your own video
+
+`track_video.py` tracks one target in a folder of frames or in a video file. Open it in your editor,
+set the three settings at the top and press **Run** (or run `python track_video.py`):
+
+```python
+VIDEO_DIR = "test_sample"   # folder with the frames and first_frame_box.txt, or a video file
+MODEL = "dino3L_all"        # see MODELS in the script
+SHOW = True                 # show the tracking in a window (press q to stop)
+```
+
+- **Frames:** `.jpg`, `.png`, `.bmp`, `.tif` or `.webp`, in the order of the numbers in their names, so
+  frames extracted with ffmpeg (`frame_1.png`, `frame_2.png`, ..., `frame_10.png`) work as they are. They
+  can also be in a subfolder (e.g. `img/`).
+- **Video files:** `.mp4`, `.avi`, `.mov`, `.mkv`, ... are read directly; nothing has to be extracted.
+- **`first_frame_box.txt`:** the target in the first frame, as `x,y,w,h` in pixels (top-left corner,
+  width, height), e.g. `368,197,108,35`. For a video file, put it next to the video or name it
+  `<video name>.txt`.
+- **Models:** `dino3L_all` (DINOv3, with the global re-detector; best for long videos), `dino3L_all_fast`
+  (the same without the re-detector, about 2.5x faster), `dino3L_got` (trained on GOT-10k only), and the
+  DINOv2 versions `dino2L_all`, `dino2L_all_fast` and `dino2L_got`. Their `.pth` files must be in `models/`
+  (`redetector_d.pth` too for the models with the re-detector).
+- **Output:** `results_<MODEL>/boxes.txt` in the frame folder (for a video file:
+  `<video name>_results_<MODEL>/` next to it), one `x,y,w,h` line per frame, and `video.mp4` (the frames
+  with the tracked box).
+
+`test_sample/` contains the first 300 frames of the LaSOT test video `goldfish-3`
+([LaSOT](http://vision.cs.stonybrook.edu/~lasot/), for research use) to try the script. A CUDA GPU is needed.
 
 ## Testing
 

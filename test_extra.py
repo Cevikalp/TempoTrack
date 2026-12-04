@@ -20,7 +20,7 @@ Datasets
           100 sequences; dog_2 as pytracking (see NFS_FROM_240)
   uav123  <root>/data_seq/UAV123/<folder>/%06d.jpg, <root>/anno/UAV123/<seq>.txt (NaN when the
           target is out of view); frame ranges from data_specs_extra/uav123.json (GOT-10k toolkit)
-  tnl2k   <root>/<seq>/imgs/*.jpg|png, <root>/<seq>/groundtruth.txt
+  tnl2k   <seq>/imgs/*.jpg|png, <seq>/groundtruth.txt in <root> and <root>/TNL2K_test_subset_p2..p7 (700)
   dtb70   <root>/<seq>/img/*.jpg, <root>/<seq>/groundtruth_rect.txt (validation for UAV123 settings)
 Metrics as in the pytracking / OSTrack evaluation: frames without a valid ground-truth box
 (NaN, zero width or height) count as failures; thresholds 0:0.05:1, precision at 20 px,
@@ -38,7 +38,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOTS = {
     'nfs': "data/NfS",
     'uav123': "data/UAV123",
-    'tnl2k': os.environ.get("TNL2K_ROOT", ""),
+    'tnl2k': os.environ.get("TNL2K_ROOT", "data/TNL2K"),
     'dtb70': "data/DTB70",   # drone videos: validation set for the UAV123 setting
     'gotval': "data/got10k/val",           # GOT-10k val (180, not trained on): GOT-10k test-time choices
 }
@@ -80,6 +80,17 @@ class Dataset:
         elif name == 'dtb70':
             self.seqs = sorted(s for s in os.listdir(root)
                                if os.path.isfile(os.path.join(root, s, 'groundtruth_rect.txt')))
+        elif name == 'tnl2k':            # sequences in <root> and in <root>/TNL2K_test_subset_p2 ... p7
+            self.dirs = {}
+            parts = [root] + sorted(os.path.join(root, s) for s in os.listdir(root)
+                                    if s.startswith('TNL2K_test_subset_p'))
+            for part in parts:
+                for s in os.listdir(part):
+                    if os.path.isfile(os.path.join(part, s, 'groundtruth.txt')):
+                        if s in self.dirs:
+                            raise SystemExit(f"tnl2k: sequence {s} is in two folders")
+                        self.dirs[s] = os.path.join(part, s)
+            self.seqs = sorted(self.dirs)
         else:
             self.seqs = sorted(s for s in os.listdir(root)
                                if os.path.isfile(os.path.join(root, s, 'groundtruth.txt')))
@@ -114,10 +125,10 @@ class Dataset:
                             key=natural_key)
             gt = read_boxes(os.path.join(r, seq, 'groundtruth_rect.txt'))
         else:
-            d = os.path.join(r, seq, 'imgs')
-            frames = sorted((os.path.join(d, f) for f in os.listdir(d)
-                             if f.lower().endswith(('.jpg', '.jpeg', '.png', '.bmp'))), key=natural_key)
-            gt = read_boxes(os.path.join(r, seq, 'groundtruth.txt'))
+            d = os.path.join(self.dirs[seq], 'imgs')
+            frames = sorted((os.path.join(d, f) for f in os.listdir(d) if not f.startswith('.')
+                             and f.lower().endswith(('.jpg', '.jpeg', '.png', '.bmp'))), key=natural_key)
+            gt = read_boxes(os.path.join(self.dirs[seq], 'groundtruth.txt'))
         n = min(len(frames), len(gt))
         if abs(len(frames) - len(gt)) > 1:
             print(f"warning {seq}: {len(frames)} frames, {len(gt)} boxes - using {n}", flush=True)

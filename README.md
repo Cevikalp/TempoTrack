@@ -13,6 +13,16 @@ TempoTrack extends the one-stream Transformer tracker OSTrack with two parts:
 The large models use a frozen **DINOv3 ViT-L/16** (or DINOv2 ViT-L/14) encoder adapted with LoRA
 (rank 64). After training, the LoRA weights are merged in, so the tracker runs as a plain ViT-L.
 
+![TempoTrack overview](assets/method_overview.png)
+
+*Overview of TempoTrack. (a) The first-frame template Z<sub>1</sub>, a recent template Z<sub>2</sub>, and
+the previous and current frames X<sub>t-1</sub>, X<sub>t</sub> (cut with one search window) are encoded
+jointly by one ViT; tokens inside the previous box get a target embedding, and the search tokens least
+attended by the template center are removed at three stages. A center head gives the box and its score.
+(b) Drift-robust training shows the network clean, shifted, missing and wrong marks. (c) The global
+re-detector searches the whole frame; its presence score verifies the tracker, restarts it when the target
+is lost, and reports when the target is absent. (Sizes shown for ViT-B/16.)*
+
 > Paper under review. Code and models are released for research use.
 
 ## Results
